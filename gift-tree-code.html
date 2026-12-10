@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>The Gift Tree</title>
+<style>
+:root{--bg1:#0b1330;--bg2:#1b2a4e;--ink:#f6f1e7;--muted:#aab4d0;--gold:#ffd166;--red:#e63946;--card:#15203f;--line:#2c3c68;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg1) 70%);color:var(--ink);font-family:Georgia,"Times New Roman",serif;overflow-x:hidden}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);background:#fff;border-radius:50%;opacity:.7;animation:fall var(--d) linear infinite;animation-delay:var(--l)}
+@keyframes fall{to{transform:translate(var(--x),105vh)}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:28px 16px 60px;text-align:center}
+h1{font-size:clamp(28px,6vw,44px);margin:0 0 6px;letter-spacing:.5px}
+.sub{color:var(--muted);margin:0 0 10px;font-size:17px}
+button{font:inherit;cursor:pointer}
+.cta{background:var(--red);color:#fff;border:0;border-radius:999px;padding:12px 24px;font-size:17px;box-shadow:0 4px 18px rgba(230,57,70,.45)}
+.cta:hover{filter:brightness(1.1)}
+svg.tree{width:100%;max-width:560px;height:auto;display:block;margin:6px auto 0;overflow:visible}
+.orn{cursor:pointer;transition:transform .15s}
+.orn:hover,.orn:focus{transform:scale(1.35);outline:none}
+.orn{transform-box:fill-box;transform-origin:center top}
+.star{cursor:pointer;animation:glow 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes glow{50%{filter:drop-shadow(0 0 22px #ffd166) drop-shadow(0 0 40px #ffd16699)}0%,100%{filter:drop-shadow(0 0 10px #ffd166)}}
+.lt{animation:tw 2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+.bulb{filter:drop-shadow(0 0 3px currentColor)}
+h2{margin:34px 0 12px;font-size:24px}
+.count{color:var(--muted);font-size:15px}
+.list{display:grid;gap:12px;text-align:left;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;gap:12px;align-items:flex-start;color:var(--ink);width:100%;text-align:left}
+.card:hover{border-color:var(--gold)}
+.card svg{flex:none;width:30px;height:30px}
+.card p{margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.45}
+.empty{color:var(--muted);font-style:italic}
+dialog{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;max-width:440px;width:calc(100% - 32px);padding:22px;font-family:inherit}
+dialog::backdrop{background:rgba(5,8,20,.7)}
+dialog h3{margin:0 0 10px;font-size:22px}
+dialog .story{white-space:pre-wrap;line-height:1.55;font-size:18px;margin:0 0 16px;max-height:50vh;overflow:auto}
+textarea{width:100%;min-height:130px;border-radius:12px;border:1px solid var(--line);background:#0e1731;color:var(--ink);font:inherit;font-size:17px;padding:12px;resize:vertical}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;align-items:center}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 18px}
+.small{color:var(--muted);font-size:13px;margin:12px 0 0}
+.chars{margin-right:auto;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){.snow i,.star,.lt{animation:none}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main>
+  <h1>The Gift Tree</h1>
+  <p class="sub">Share your favorite present, or something you’re super grateful for this year, on the tree. Tap an ornament to read its story.</p>
+  <button class="cta" id="addBtn">Hang my ornament</button>
+
+  <svg class="tree" id="tree" viewBox="-50 0 700 720" role="img" aria-label="Christmas tree covered in story ornaments">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9e5b"/><stop offset="1" stop-color="#145a36"/></linearGradient>
+      <radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd166"/></radialGradient>
+    </defs>
+    <ellipse cx="300" cy="672" rx="370" ry="28" fill="#e8f0ff" opacity=".92"/>
+    <rect x="270" y="590" width="60" height="70" rx="6" fill="#6b4226"/>
+    <polygon points="300,320 75,615 525,615" fill="url(#g1)"/>
+    <polygon points="300,200 140,440 460,440" fill="url(#g1)" stroke="#0e4a2b" stroke-width="2"/>
+    <polygon points="300,100 190,270 410,270" fill="url(#g1)" stroke="#0e4a2b" stroke-width="2"/>
+    <g id="lights"></g>
+    <g id="orns"></g>
+    <g id="scene"></g>
+    <g class="star" id="star" tabindex="0" role="button" aria-label="Add your own ornament">
+      <polygon points="300,28 311,60 345,60 318,80 328,113 300,93 272,113 282,80 255,60 289,60" fill="url(#sg)" stroke="#ffb703" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+  </svg>
+
+  <h2>All the stories</h2>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+  <p class="small">Stories are shared with everyone who opens this page.</p>
+</main>
+
+<dialog id="readD" aria-labelledby="rt">
+  <h3 id="rt">A favorite present</h3>
+  <p class="story" id="rStory"></p>
+  <div class="row"><button class="ghost" id="rDel" hidden>Remove</button><button class="ghost" id="rClose">Close</button></div>
+</dialog>
+
+<dialog id="addD" aria-labelledby="at">
+  <h3 id="at">What was your favorite present, or something you’re super grateful for this year?</h3>
+  <textarea id="txt" maxlength="400" placeholder="A present you loved, or something you’re grateful for..."></textarea>
+  <div class="row"><span class="chars" id="chars">0 / 400</span><button class="ghost" id="aClose">Cancel</button><button class="cta" id="aSave">Hang it</button></div>
+</dialog>
+
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+var COLORS=["#e63946","#ffd166","#4cc9f0","#ff8fab","#b388ff","#ff9f1c","#f1faee"];
+var KINDS=["present","ball","present","bell","candy","ball"];
+var stories=[],localMode=true,db=null,uid="local",isOwner=false,openId=null;
+var $=function(i){return document.getElementById(i)};
+
+// snow
+(function(){var s=$("snow");for(var i=0;i<45;i++){var f=document.createElement("i");f.style.cssText="left:"+Math.random()*100+"%;--s:"+(2+Math.random()*4)+"px;--d:"+(8+Math.random()*10)+"s;--l:-"+Math.random()*14+"s;--x:"+(Math.random()*60-30)+"px";s.appendChild(f)}})();
+
+function mk(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+
+// twinkle lights
+(function(){var g=$("lights"),r=rng(7);for(var i=0;i<40;i++){var t=r(),y=130+t*470,half=(18+(y-110)*.42)*.9,x=300+(r()*2-1)*half;var c=mk("circle",{cx:x,cy:y,r:2.6,fill:["#fff3b0","#ffd166","#ffffff"][i%3],class:"lt"},g);c.style.animationDelay=(-r()*2)+"s"}})();
+
+// string lights on and around the tree
+(function(){
+  var g=$("lights"),cols=["#ff4d5e","#ffd166","#4cc9f0","#7bed9f","#ff8fab","#b388ff"],n=0;
+  function bulb(x,y,r){var c=cols[n%cols.length],e=mk("circle",{cx:x,cy:y,r:r,fill:c,class:"lt bulb"},g);e.style.color=c;e.style.animationDelay=(-(n%4)*.5)+"s";n++}
+  [[207,245,300,275,393,245],[215,328,300,352,385,328],[172,395,300,430,428,395],[190,468,300,500,410,468],[118,555,300,600,482,555]].forEach(function(s){
+    mk("path",{d:"M"+s[0]+","+s[1]+" Q"+s[2]+","+s[3]+" "+s[4]+","+s[5],fill:"none",stroke:"#0b3d24","stroke-width":1.5},g);
+    for(var i=0;i<=9;i++){var t=i/9,u=1-t;bulb(u*u*s[0]+2*u*t*s[2]+t*t*s[4],u*u*s[1]+2*u*t*s[3]+t*t*s[5],3.6)}
+  });
+  [[300,100,190,270,6],[300,200,140,440,8],[300,320,75,615,11]].forEach(function(e){
+    for(var i=1;i<=e[4];i++){var t=i/e[4],y=e[1]+(e[3]-e[1])*t,x=e[0]-(e[0]-e[2])*t-4;bulb(x,y,3.2);bulb(600-x,y,3.2)}
+  });
+  for(var k=0;k<10;k++){var a=k/10*Math.PI*2;bulb(300+Math.cos(a)*36,66+Math.sin(a)*36,2.4)}
+})();
+
+// snowman, snowwoman and gifts
+(function(){
+  var S=$("scene");
+  function person(cx,w){
+    var d=w?-1:1,g=mk("g",{},S),st={fill:"#fff",stroke:"#c3d1ec","stroke-width":1.5};
+    mk("path",{d:"M"+(cx-22)+",608 L"+(cx-54)+",586 M"+(cx+22)+",608 L"+(cx+54)+",590",stroke:"#6b4226","stroke-width":3,"stroke-linecap":"round",fill:"none"},g);
+    [[662,32],[610,24],[572,17]].forEach(function(c){var a={cx:cx,cy:c[0],r:c[1]};for(var k in st)a[k]=st[k];mk("circle",a,g)});
+    mk("circle",{cx:cx-6,cy:569,r:2,fill:"#222"},g);mk("circle",{cx:cx+6,cy:569,r:2,fill:"#222"},g);
+    mk("polygon",{points:cx+",574 "+(cx+d*15)+",577 "+cx+",579",fill:"#ff8c1a"},g);
+    [603,612,621].forEach(function(y){mk("circle",{cx:cx,cy:y,r:2.5,fill:"#222"},g)});
+    mk("rect",{x:cx-19,y:585,width:38,height:8,rx:4,fill:w?"#4cc9f0":"#e63946"},g);
+    mk("rect",{x:cx+d*9-3.5,y:588,width:7,height:22,rx:3,fill:w?"#4cc9f0":"#e63946"},g);
+    if(w){
+      mk("circle",{cx:cx-11,cy:575,r:3.2,fill:"#ff8fab",opacity:.7},g);mk("circle",{cx:cx+11,cy:575,r:3.2,fill:"#ff8fab",opacity:.7},g);
+      mk("path",{d:"M"+(cx-9)+",565 l-3,-3 M"+(cx+9)+",565 l3,-3",stroke:"#222","stroke-width":1.4,"stroke-linecap":"round"},g);
+      mk("path",{d:"M"+(cx-18)+",563 Q"+cx+",535 "+(cx+18)+",563 Z",fill:"#ff8fab"},g);
+      mk("rect",{x:cx-19,y:560,width:38,height:6,rx:3,fill:"#fff"},g);
+      mk("circle",{cx:cx,cy:538,r:5,fill:"#fff"},g);
+    }else{
+      mk("rect",{x:cx-21,y:558,width:42,height:5,rx:2,fill:"#222"},g);
+      mk("rect",{x:cx-12,y:536,width:24,height:24,rx:2,fill:"#222"},g);
+      mk("rect",{x:cx-12,y:552,width:24,height:5,fill:"#e63946"},g);
+    }
+  }
+  person(8,false);person(592,true);
+  [[110,652,30,38,"#e63946","#fff"],[146,666,24,24,"#4cc9f0","#ffd166"],[184,640,40,50,"#ffd166","#e63946"],[232,662,28,28,"#b388ff","#fff"],
+   [262,676,24,16,"#ff9f1c","#fff"],[300,678,22,14,"#4cc9f0","#e63946"],[330,650,34,40,"#ff8fab","#fff"],[370,668,24,22,"#e63946","#ffd166"],
+   [402,640,40,50,"#f1faee","#e63946"],[452,660,28,30,"#7bed9f","#e63946"],[488,672,22,18,"#ffd166","#b388ff"]].forEach(function(b){
+    var x=b[0],y=b[1],w=b[2],h=b[3];
+    mk("rect",{x:x,y:y,width:w,height:h,rx:2,fill:b[4],stroke:"rgba(0,0,0,.2)"},S);
+    mk("rect",{x:x+w/2-3,y:y,width:6,height:h,fill:b[5]},S);
+    mk("rect",{x:x,y:y+h/2-3,width:w,height:6,fill:b[5]},S);
+    mk("circle",{cx:x+w/2-4,cy:y-2,r:4,fill:b[5]},S);mk("circle",{cx:x+w/2+4,cy:y-2,r:4,fill:b[5]},S);
+  });
+})();
+
+function drawIcon(parent,kind,color,s){
+  if(kind==="present"){mk("rect",{x:-s,y:-s*.7,width:s*2,height:s*1.5,rx:2,fill:color},parent);mk("rect",{x:-s*.18,y:-s*.7,width:s*.36,height:s*1.5,fill:"#fff",opacity:.85},parent);mk("rect",{x:-s,y:-s*.1,width:s*2,height:s*.32,fill:"#fff",opacity:.85},parent);mk("path",{d:"M0,-"+s*.7+" q-"+s*.8+",-"+s*.8+" -"+s*.6+",-"+s*.1+" M0,-"+s*.7+" q"+s*.8+",-"+s*.8+" "+s*.6+",-"+s*.1,fill:"none",stroke:"#fff","stroke-width":1.6},parent)}
+  else if(kind==="bell"){mk("path",{d:"M-"+s+","+s*.7+" Q-"+s*.8+",-"+s*.8+" 0,-"+s+" Q"+s*.8+",-"+s*.8+" "+s+","+s*.7+" Z",fill:color},parent);mk("circle",{cx:0,cy:s*.85,r:s*.28,fill:"#fff"},parent)}
+  else if(kind==="candy"){mk("path",{d:"M"+s*.7+","+s+" L"+s*.7+",-"+s*.4+" Q"+s*.7+",-"+s+" 0,-"+s+" Q-"+s*.7+",-"+s+" -"+s*.7+",-"+s*.4,fill:"none",stroke:"#fff","stroke-width":s*.55,"stroke-linecap":"round"},parent);mk("path",{d:"M"+s*.7+","+s+" L"+s*.7+",-"+s*.4+" Q"+s*.7+",-"+s+" 0,-"+s+" Q-"+s*.7+",-"+s+" -"+s*.7+",-"+s*.4,fill:"none",stroke:color,"stroke-width":s*.55,"stroke-linecap":"round","stroke-dasharray":s*.45+" "+s*.45},parent)}
+  else{mk("circle",{cx:0,cy:0,r:s,fill:color},parent);mk("circle",{cx:-s*.35,cy:-s*.35,r:s*.28,fill:"#fff",opacity:.6},parent);mk("rect",{x:-s*.25,y:-s*1.25,width:s*.5,height:s*.35,fill:"#d4a017"},parent)}
+}
+
+function layout(list){
+  var sorted=list.slice().sort(function(a,b){return (a.at-b.at)||(a.id<b.id?-1:1)}),placed=[];
+  sorted.forEach(function(st){
+    var r=rng(hash(st.id)),best=null,bd=-1;
+    for(var k=0;k<28;k++){var t=.08+.84*r(),y=135+t*455,half=(18+(y-110)*.42)*.8,x=300+(r()*2-1)*half,d=1e9;
+      for(var j=0;j<placed.length;j++){var dx=placed[j].x-x,dy=placed[j].y-y;d=Math.min(d,dx*dx+dy*dy)}
+      if(d>bd){bd=d;best={x:x,y:y}}}
+    placed.push(st.pos=best);
+    var h=hash(st.id);st.kind=KINDS[h%KINDS.length];st.color=COLORS[(h>>3)%COLORS.length];
+  });
+  return sorted;
+}
+
+function render(){
+  var sorted=layout(stories),g=$("orns"),list=$("list");
+  g.textContent="";list.textContent="";
+  sorted.forEach(function(st){
+    var o=mk("g",{class:"orn",transform:"translate("+st.pos.x+","+st.pos.y+")",tabindex:0,role:"button","aria-label":"Read story"},g);
+    mk("circle",{r:18,fill:"transparent"},o);
+    drawIcon(o,st.kind,st.color,10);
+    o.addEventListener("click",function(){openStory(st)});
+    o.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openStory(st)}});
+  });
+  sorted.slice().reverse().forEach(function(st){
+    var b=document.createElement("button");b.className="card";
+    var s=mk("svg",{viewBox:"-16 -16 32 32"});drawIcon(s,st.kind,st.color,10);
+    var p=document.createElement("p");p.textContent=st.text;
+    b.appendChild(s);b.appendChild(p);b.addEventListener("click",function(){openStory(st)});list.appendChild(b);
+  });
+  $("count").textContent=sorted.length?(sorted.length+(sorted.length===1?" ornament":" ornaments")+" on the tree"):"";
+  if(!sorted.length){var e=document.createElement("p");e.className="empty";e.textContent="The tree is bare. Be the first to hang an ornament.";list.appendChild(e)}
+}
+
+function openStory(st){openId=st.id;$("rStory").textContent=st.text;$("rDel").hidden=!(isOwner&&!localMode);$("readD").showModal()}
+$("rClose").onclick=function(){$("readD").close()};
+$("rDel").onclick=async function(){try{await db.collection("stories").doc(openId).delete()}catch(e){}$("readD").close()};
+
+function openAdd(){$("txt").value="";$("chars").textContent="0 / 400";$("addD").showModal();$("txt").focus()}
+$("addBtn").onclick=openAdd;
+var star=$("star");star.addEventListener("click",openAdd);
+star.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openAdd()}});
+$("txt").oninput=function(){$("chars").textContent=this.value.length+" / 400"};
+$("aClose").onclick=function(){$("addD").close()};
+$("aSave").onclick=async function(){
+  var text=$("txt").value.trim();if(!text)return;
+  var item={text:text.slice(0,400),at:Date.now()};
+  if(db){try{await db.collection("stories").doc(uid).set(item)}catch(e){alert_("Could not save right now. Please try again.");return}}
+  else{item.id="l"+Date.now();stories.push(item);render()}
+  $("addD").close();
+};
+function alert_(m){var d=document.createElement("p");d.className="small";d.textContent=m;$("addD").appendChild(d);setTimeout(function(){d.remove()},3000)}
+
+render();
+
+// shared storage, when available
+(async function(){
+  try{
+    var c=window.claude;if(!c||!c.use)return;
+    var u=await c.use("user"),d=await c.use("db");
+    if(!d||!u)return;
+    uid=await u.id();isOwner=!!(await u.isOwner());db=d;localMode=false;stories=[];
+    d.collection("stories").onSnapshot(function(snap){
+      stories=snap.docs.map(function(x){var v=x.data();return{id:x.id,text:String(v.text||"").slice(0,400),at:Number(v.at)||0}}).filter(function(s){return s.text});
+      render();
+    },function(){});
+  }catch(e){}
+})();
+})();
+</script>
+</body>
+</html>
