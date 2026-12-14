@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Gift Tree</title>
 <style>
 :root{--bg1:#0b1330;--bg2:#1b2a4e;--ink:#f6f1e7;--muted:#aab4d0;--gold:#ffd166;--red:#e63946;--card:#15203f;--line:#2c3c68;
@@ -20,14 +21,15 @@ button{font:inherit;cursor:pointer}
 svg.tree{width:100%;max-width:560px;height:auto;display:block;margin:6px auto 0;overflow:visible}
 .orn{cursor:pointer;transition:transform .15s}
 .orn:hover,.orn:focus{transform:scale(1.35);outline:none}
-.orn{transform-box:fill-box;transform-origin:center top}
+.orn{transform-box:fill-box;transform-origin:center}
 .star{cursor:pointer;animation:glow 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes glow{50%{filter:drop-shadow(0 0 22px #ffd166) drop-shadow(0 0 40px #ffd16699)}0%,100%{filter:drop-shadow(0 0 10px #ffd166)}}
 .lt{animation:tw 2s ease-in-out infinite}
 @keyframes tw{50%{opacity:.25}}
 .bulb{filter:drop-shadow(0 0 3px currentColor)}
 h2{margin:34px 0 12px;font-size:24px}
-.count{color:var(--muted);font-size:15px}
+.count{color:var(--muted);font-size:15px;margin:8px 0 0}
+.hint{display:inline-block;margin-top:6px;padding:8px 16px;border:1px dashed var(--gold);border-radius:999px;color:var(--gold);font-size:15px}
 .list{display:grid;gap:12px;text-align:left;margin-top:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;gap:12px;align-items:flex-start;color:var(--ink);width:100%;text-align:left}
 .card:hover{border-color:var(--gold)}
@@ -50,8 +52,9 @@ textarea{width:100%;min-height:130px;border-radius:12px;border:1px solid var(--l
 <div class="snow" id="snow" aria-hidden="true"></div>
 <main>
   <h1>The Gift Tree</h1>
-  <p class="sub">Share your favorite present, or something you’re super grateful for this year, on the tree. Tap an ornament to read its story.</p>
-  <button class="cta" id="addBtn">Hang my ornament</button>
+  <p class="sub">Share your favorite present, or something you’re super grateful for this year.</p>
+  <button class="cta" id="addBtn">Share my ornament</button>
+  <p><span class="hint">✨ Tap any ornament on the tree to read what others have shared</span></p>
 
   <svg class="tree" id="tree" viewBox="-50 0 700 720" role="img" aria-label="Christmas tree covered in story ornaments">
     <defs>
@@ -71,30 +74,33 @@ textarea{width:100%;min-height:130px;border-radius:12px;border:1px solid var(--l
     </g>
   </svg>
 
-  <h2>All the stories</h2>
-  <div class="count" id="count"></div>
-  <div class="list" id="list"></div>
-  <p class="small">Stories are shared with everyone who opens this page.</p>
+  <p class="count" id="count"></p>
+  <p class="small">Everything shared here is anonymous and visible to everyone who visits.</p>
 </main>
 
 <dialog id="readD" aria-labelledby="rt">
   <h3 id="rt">A favorite present</h3>
   <p class="story" id="rStory"></p>
-  <div class="row"><button class="ghost" id="rDel" hidden>Remove</button><button class="ghost" id="rClose">Close</button></div>
+  <div class="row"><button class="ghost" id="rClose">Close</button></div>
 </dialog>
 
 <dialog id="addD" aria-labelledby="at">
   <h3 id="at">What was your favorite present, or something you’re super grateful for this year?</h3>
   <textarea id="txt" maxlength="400" placeholder="A present you loved, or something you’re grateful for..."></textarea>
-  <div class="row"><span class="chars" id="chars">0 / 400</span><button class="ghost" id="aClose">Cancel</button><button class="cta" id="aSave">Hang it</button></div>
+  <div class="row"><span class="chars" id="chars">0 / 400</span><button class="ghost" id="aClose">Cancel</button><button class="cta" id="aSave">Share it</button></div>
 </dialog>
 
 <script>
 (function(){
 var NS="http://www.w3.org/2000/svg";
 var COLORS=["#e63946","#ffd166","#4cc9f0","#ff8fab","#b388ff","#ff9f1c","#f1faee"];
-var KINDS=["present","ball","present","bell","candy","ball"];
-var stories=[],localMode=true,db=null,uid="local",isOwner=false,openId=null;
+var KINDS=["present","ball","bell","candy","star","heart","flake"];
+// ---- Firebase settings: paste your two values here ----
+var CFG={apiKey:"AIzaSyBEBRwZ3ut5N2V609M9r4SFBXa6ebjatu0",projectId:"gratitude-tree-8d2cf"};
+// ---------------------------------------------------------
+var online=CFG.apiKey.indexOf("PASTE")!==0;
+var BASE="https://firestore.googleapis.com/v1/projects/"+CFG.projectId+"/databases/(default)/documents/stories";
+var stories=[],openId=null;
 var $=function(i){return document.getElementById(i)};
 
 // snow
@@ -161,6 +167,9 @@ function drawIcon(parent,kind,color,s){
   if(kind==="present"){mk("rect",{x:-s,y:-s*.7,width:s*2,height:s*1.5,rx:2,fill:color},parent);mk("rect",{x:-s*.18,y:-s*.7,width:s*.36,height:s*1.5,fill:"#fff",opacity:.85},parent);mk("rect",{x:-s,y:-s*.1,width:s*2,height:s*.32,fill:"#fff",opacity:.85},parent);mk("path",{d:"M0,-"+s*.7+" q-"+s*.8+",-"+s*.8+" -"+s*.6+",-"+s*.1+" M0,-"+s*.7+" q"+s*.8+",-"+s*.8+" "+s*.6+",-"+s*.1,fill:"none",stroke:"#fff","stroke-width":1.6},parent)}
   else if(kind==="bell"){mk("path",{d:"M-"+s+","+s*.7+" Q-"+s*.8+",-"+s*.8+" 0,-"+s+" Q"+s*.8+",-"+s*.8+" "+s+","+s*.7+" Z",fill:color},parent);mk("circle",{cx:0,cy:s*.85,r:s*.28,fill:"#fff"},parent)}
   else if(kind==="candy"){mk("path",{d:"M"+s*.7+","+s+" L"+s*.7+",-"+s*.4+" Q"+s*.7+",-"+s+" 0,-"+s+" Q-"+s*.7+",-"+s+" -"+s*.7+",-"+s*.4,fill:"none",stroke:"#fff","stroke-width":s*.55,"stroke-linecap":"round"},parent);mk("path",{d:"M"+s*.7+","+s+" L"+s*.7+",-"+s*.4+" Q"+s*.7+",-"+s+" 0,-"+s+" Q-"+s*.7+",-"+s+" -"+s*.7+",-"+s*.4,fill:"none",stroke:color,"stroke-width":s*.55,"stroke-linecap":"round","stroke-dasharray":s*.45+" "+s*.45},parent)}
+  else if(kind==="star"){var pts=[];for(var i=0;i<10;i++){var rr=i%2?s*.5:s*1.25,a=-Math.PI/2+i*Math.PI/5;pts.push((Math.cos(a)*rr).toFixed(1)+","+(Math.sin(a)*rr).toFixed(1))}mk("polygon",{points:pts.join(" "),fill:color,stroke:"#fff","stroke-width":1,"stroke-linejoin":"round"},parent)}
+  else if(kind==="heart"){mk("path",{d:"M0,"+s*.95+" C-"+s*1.6+","+s*.1+" -"+s*.8+",-"+s*1.1+" 0,-"+s*.35+" C"+s*.8+",-"+s*1.1+" "+s*1.6+","+s*.1+" 0,"+s*.95+" Z",fill:color},parent)}
+  else if(kind==="flake"){for(var d=0;d<3;d++){var an=d*Math.PI/3;mk("line",{x1:Math.cos(an)*s*1.15,y1:Math.sin(an)*s*1.15,x2:-Math.cos(an)*s*1.15,y2:-Math.sin(an)*s*1.15,stroke:color,"stroke-width":2.2,"stroke-linecap":"round"},parent)}mk("circle",{cx:0,cy:0,r:s*.28,fill:"#fff"},parent)}
   else{mk("circle",{cx:0,cy:0,r:s,fill:color},parent);mk("circle",{cx:-s*.35,cy:-s*.35,r:s*.28,fill:"#fff",opacity:.6},parent);mk("rect",{x:-s*.25,y:-s*1.25,width:s*.5,height:s*.35,fill:"#d4a017"},parent)}
 }
 
@@ -172,34 +181,26 @@ function layout(list){
       for(var j=0;j<placed.length;j++){var dx=placed[j].x-x,dy=placed[j].y-y;d=Math.min(d,dx*dx+dy*dy)}
       if(d>bd){bd=d;best={x:x,y:y}}}
     placed.push(st.pos=best);
-    var h=hash(st.id);st.kind=KINDS[h%KINDS.length];st.color=COLORS[(h>>3)%COLORS.length];
+    var h=hash(st.id);st.kind=st.kind||KINDS[h%KINDS.length];st.color=st.color||COLORS[(h>>3)%COLORS.length];
   });
   return sorted;
 }
 
 function render(){
-  var sorted=layout(stories),g=$("orns"),list=$("list");
-  g.textContent="";list.textContent="";
+  var sorted=layout(stories),g=$("orns");
+  g.textContent="";
   sorted.forEach(function(st){
-    var o=mk("g",{class:"orn",transform:"translate("+st.pos.x+","+st.pos.y+")",tabindex:0,role:"button","aria-label":"Read story"},g);
+    var w=mk("g",{transform:"translate("+st.pos.x+","+st.pos.y+")"},g);var o=mk("g",{class:"orn",tabindex:0,role:"button","aria-label":"Read story"},w);
     mk("circle",{r:18,fill:"transparent"},o);
     drawIcon(o,st.kind,st.color,10);
     o.addEventListener("click",function(){openStory(st)});
     o.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openStory(st)}});
   });
-  sorted.slice().reverse().forEach(function(st){
-    var b=document.createElement("button");b.className="card";
-    var s=mk("svg",{viewBox:"-16 -16 32 32"});drawIcon(s,st.kind,st.color,10);
-    var p=document.createElement("p");p.textContent=st.text;
-    b.appendChild(s);b.appendChild(p);b.addEventListener("click",function(){openStory(st)});list.appendChild(b);
-  });
-  $("count").textContent=sorted.length?(sorted.length+(sorted.length===1?" ornament":" ornaments")+" on the tree"):"";
-  if(!sorted.length){var e=document.createElement("p");e.className="empty";e.textContent="The tree is bare. Be the first to hang an ornament.";list.appendChild(e)}
+  $("count").textContent=sorted.length?(sorted.length+(sorted.length===1?" ornament":" ornaments")+" on the tree"):"The tree is bare. Be the first to share.";
 }
 
-function openStory(st){openId=st.id;$("rStory").textContent=st.text;$("rDel").hidden=!(isOwner&&!localMode);$("readD").showModal()}
+function openStory(st){openId=st.id;$("rStory").textContent=st.text;$("readD").showModal()}
 $("rClose").onclick=function(){$("readD").close()};
-$("rDel").onclick=async function(){try{await db.collection("stories").doc(openId).delete()}catch(e){}$("readD").close()};
 
 function openAdd(){$("txt").value="";$("chars").textContent="0 / 400";$("addD").showModal();$("txt").focus()}
 $("addBtn").onclick=openAdd;
@@ -207,30 +208,41 @@ var star=$("star");star.addEventListener("click",openAdd);
 star.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openAdd()}});
 $("txt").oninput=function(){$("chars").textContent=this.value.length+" / 400"};
 $("aClose").onclick=function(){$("addD").close()};
+var busy=false;
 $("aSave").onclick=async function(){
-  var text=$("txt").value.trim();if(!text)return;
-  var item={text:text.slice(0,400),at:Date.now()};
-  if(db){try{await db.collection("stories").doc(uid).set(item)}catch(e){alert_("Could not save right now. Please try again.");return}}
-  else{item.id="l"+Date.now();stories.push(item);render()}
-  $("addD").close();
+  var text=$("txt").value.trim();if(!text||busy)return;
+  busy=true;
+  var item={text:text.slice(0,400),at:Date.now(),kind:KINDS[Math.floor(Math.random()*KINDS.length)],color:COLORS[Math.floor(Math.random()*COLORS.length)]};
+  if(online){
+    try{
+      var r=await fetch(BASE+"?key="+CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{text:{stringValue:item.text},kind:{stringValue:item.kind},color:{stringValue:item.color},at:{integerValue:String(item.at)}}})});
+      if(!r.ok)throw new Error("save failed");
+      var j=await r.json();item.id=j.name.split("/").pop();
+    }catch(e){busy=false;alert_("Could not save right now. Please try again.");return}
+  }else{item.id="l"+item.at}
+  stories.push(item);render();busy=false;$("addD").close();
 };
 function alert_(m){var d=document.createElement("p");d.className="small";d.textContent=m;$("addD").appendChild(d);setTimeout(function(){d.remove()},3000)}
 
 render();
 
-// shared storage, when available
-(async function(){
-  try{
-    var c=window.claude;if(!c||!c.use)return;
-    var u=await c.use("user"),d=await c.use("db");
-    if(!d||!u)return;
-    uid=await u.id();isOwner=!!(await u.isOwner());db=d;localMode=false;stories=[];
-    d.collection("stories").onSnapshot(function(snap){
-      stories=snap.docs.map(function(x){var v=x.data();return{id:x.id,text:String(v.text||"").slice(0,400),at:Number(v.at)||0}}).filter(function(s){return s.text});
-      render();
-    },function(){});
-  }catch(e){}
-})();
+// load everyone's ornaments
+async function load(){
+  var all=[],tok="";
+  for(var p=0;p<10;p++){
+    var r=await fetch(BASE+"?pageSize=300&key="+CFG.apiKey+(tok?"&pageToken="+encodeURIComponent(tok):""));
+    if(!r.ok)return;
+    var j=await r.json();
+    (j.documents||[]).forEach(function(d){
+      var f=d.fields||{},t=f.text&&f.text.stringValue;if(!t)return;
+      var k=f.kind&&f.kind.stringValue,c=(f.color&&f.color.stringValue)||"";
+      all.push({id:d.name.split("/").pop(),text:t.slice(0,400),at:Number(f.at&&f.at.integerValue)||0,kind:KINDS.indexOf(k)>-1?k:null,color:/^#[0-9a-f]{6}$/i.test(c)?c:null});
+    });
+    tok=j.nextPageToken;if(!tok)break;
+  }
+  stories=all;render();
+}
+if(online){load().catch(function(){});setInterval(function(){load().catch(function(){})},30000)}
 })();
 </script>
 </body>
